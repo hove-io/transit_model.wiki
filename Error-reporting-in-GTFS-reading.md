@@ -57,3 +57,59 @@ The goal of this document is to track all the error reporting when parsing a GTF
   - `src/gtfs/read.rs:638` **WARN/IGNORE** [_Problem reading transfers.txt: to_stop_id=<id> not found_] if the `to_stop_id` refer to `stop_point` that doesn't exist
   - `src/gtfs/read.rs:657` **WARN** [_The min_transfer_time between from_stop_id <from_stop_point> and to_stop_id <to_stop_point> is empty_] if the minimum transfer time of the `Transfer` object is empty
   - `src/gtfs/read.rs:676` **PANIC** [_<id> already found_] if at least 2 `transfer` have conflicting identifier
+- `src/gtfs/mod.rs:267` _CALL_ `transit_model::gtfs::read::manage_shapes`
+  - `src/gtfs/read.rs:248` _CALL_ `transit_model::read_utils::get_file_if_exists`
+    - `src/read_utils.rs:138` **PANIC** if file `shapes.txt` can't be opened in the folder (`PathFileHandler`)
+    - `src/read_utils.rs:187` **PANIC** if file `shapes.txt` can't be opened inside the ZIP archive (`ZipHandler`)
+  - `src/gtfs/read.rs:251` **INFO** [_Skipping shapes.txt_] if `transfers.txt` is not present
+  - `src/gtfs/read.rs:255` **INFO** [_Reading shapes.txt_] if `transfers.txt` is present
+  - `src/gtfs/read.rs:259` **WARN/IGNORE** if a line of `shapes.txt` cannot be deserialized into a `Shape` object
+  - `src/gtfs/read.rs:271` **PANIC** [_<id> already found_] if at least 2 `geometry` have conflicting identifier
+- `src/gtfs/mod.rs:269` _CALL_ `transit_model::gtfs::read::read_routes`
+  - `src/gtfs/read.rs:885` **INFO** [_Reading routes.txt_]
+  - `src/gtfs/read.rs:886` _CALL_ `transit_model::read_utils::read_collection`
+    - `src/read_utils.rs:213` _CALL_ `transit_model::read_utils::read_objects`
+      - `src/read_utils.rs:213` **PANIC** if a line of `routes.txt` cannot be deserialized into a `Route` object
+  - `src/gtfs/read.rs:888` **PANIC** [_<id> already found_] if at least 2 `commercial_modes` have conflicting identifier
+  - `src/gtfs/read.rs:889` **PANIC** [_<id> already found_] if at least 2 `physical_modes` have conflicting identifier
+  - `src/gtfs/read.rs:891` _CALL_ `transit_model::read_utils::read_objects`
+    - `src/read_utils.rs:213` **PANIC** if a line of `trips.txt` cannot be deserialized into a `Trip` object
+  - `src/gtfs/read.rs:892` _CALL_ `transit_model::gtfs::read::map_line_routes`
+    - `src/gtfs/read.rs:892` **WARN** [_Couldn't find trips for route_id <route_id>_] if a `route` doesn't have an associated `trip`
+  - `src/gtfs/read.rs:893` _CALL_ `transit_model::gtfs::read::make_lines`
+    - `src/gtfs/read.rs:766` _CALL_ `transit_model::gtfs::read::get_route_with_smallest_name`
+      - `src/gtfs/read.rs:727` **PANIC** if there is no route
+  - `src/gtfs/read.rs:894` **PANIC** [_<id> already found_] if at least 2 `line` have conflicting identifier
+  - `src/gtfs/read.rs:896` _CALL_ `transit_model::gtfs::read::make_routes`
+    - `src/gtfs/read.rs:766` _CALL_ `transit_model::gtfs::read::get_route_with_smallest_name`
+      - `src/gtfs/read.rs:727` **PANIC** if there is no route
+  - `src/gtfs/read.rs:897` **PANIC** [_<id> already found_] if at least 2 `route` have conflicting identifier
+  - `src/gtfs/read.rs:899` _CALL_ `transit_model::gtfs::read::make_ntfs_vehicle_journeys`
+    - `src/gtfs/read.rs:834` **PANIC** if there is no dataset
+    - `src/gtfs/read.rs:869` _CALL_ `transit_model::gtfs::read::Trip::to_ntfs_vehicle_journey`
+      - `src/gtfs/read.rs:218` **PANIC** [_Coudn't find route <trip.route_id> for trip <trip.id>_] if the trip refers to a route which doesn't exist
+      - `src/gtfs/read.rs:235` _CALL_ `transit_model::gtfs::read::get_agency_id`
+        - `src/gtfs/read.rs:51` **PANIC** [_Impossible to get agency id, several networks found_] if multiple networks have been found
+        - `src/gtfs/read.rs:52` **PANIC** [_Impossible to get agency id, no network found_] if no network have been found
+  - `src/gtfs/read.rs:906` **PANIC** [_<id> already found_] if at least 2 `vehicle_journey` have conflicting identifier
+  - `src/gtfs/read.rs:907` **PANIC** [_<id> already found_] if at least 2 `trip_property` have conflicting identifier
+- `src/gtfs/read.rs:270` **PANIC** [_<id> already found_] if at least 2 `equipment` have conflicting identifier
+- `src/gtfs/mod.rs:272` _CALL_ `transit_model::gtfs::read::manage_stop_times`
+  - `src/gtfs/read.rs:294` _CALL_ `transit_model::read_utils::get_file`
+    - `src/read_utils.rs:138` **PANIC** if file `stop_times.txt` can't be opened in the folder (`PathFileHandler`)
+    - `src/read_utils.rs:187` **PANIC** if file `stop_times.txt` can't be opened inside the ZIP archive (`ZipHandler`)
+  - `src/gtfs/read.rs:295` **INFO** [_Reading stop_times.txt_]
+  - `src/gtfs/read.rs:303` **PANIC** if a line of `stop_times.txt` cannot be deserialized into a `StopTime` object
+  - `src/gtfs/read.rs:304` **PANIC** [_Problem reading stop_times.txt: trip_id=<stop_time.trip_id> not found_] if a `stop_time` refers a `vehicle_journey` which doesn't exist
+  - `src/gtfs/read.rs:332` _CALL_ `transit_model::gtfs::read::interpolate_undefined_stop_times`
+    - `src/gtfs/read.rs:403` **DEBUG** [_for vj '<vehicle_journey_id>', stop time n° <stop_time.stop_sequence> has no arrival defined, we set it to its departure value_] if `stop_time` has a departure time but no arrival time
+    - `src/gtfs/read.rs:407` **DEBUG** [_for vj '<vehicle_journey_id>', stop time n° <stop_time.stop_sequence> has no departure defined, we set it to its arrival value_] if `stop_time` has a arrival time but no departure time
+    - `src/gtfs/read.rs:413` **IGNORE** if the `stop_time` has no departure and no arrival time
+
+- `src/gtfs/mod.rs:273` _CALL_ `transit_model::gtfs::read::manage_frequencies`
+
+# Notes
+- The **INFO** log when a file is read is very inconsistent; here are the different situations:
+  - the log is done before checking the file exists
+  - the log is done only when the file exists and is already opened
+  - the log is not done at all
