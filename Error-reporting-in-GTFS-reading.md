@@ -5,3 +5,55 @@ The goal of this document is to track all the error reporting when parsing a GTF
   - the error might be caught and a default behavior is triggered
   - the error is never caught and the code panic
 - the code panics
+
+# Workflow of function `transit_model::gtfs::read` `src/read.rs:12`
+- `src/gtfs/mod.rs:250` _CALL_ `transit_model::common_format::manage_calendars`
+  - `src/common_format.rs:186` _CALL_ `transit_model::read_utils::get_file_if_exists`
+    - `src/read_utils.rs:138` **PANIC** if file `calendar.txt` can't be opened in the folder (`PathFileHandler`)
+    - `src/read_utils.rs:187` **PANIC** if file `calendar.txt` can't be opened inside the ZIP archive (`ZipHandler`)
+  - `src/common_format.rs:189` **INFO** [_Skipping calendar.txt_] if file `calendar.txt` is not present 
+  - `src/common_format.rs:193` **INFO** [_Reading calendar.txt_] if file `calendar.txt` is present
+  - `src/common_format.rs:196` **PANIC** if a line of `calendar.txt` cannot be deserialized into a `Calendar` object
+  - `src/common_format.rs:205` **PANIC** [_<id> already found_] if at least 2 `service_id` of `calendar.txt` are the same (ID conflict)
+  - `src/common_format.rs:211` _CALL_ `transit_model::common_format::manage_calendar_dates`
+    - `src/common_format.rs:134` _CALL_ `transit_model::read_utils::get_file_if_exists`
+      - `src/read_utils.rs:138` **PANIC** if file `calendar_dates.txt` can't be opened in the folder (`PathFileHandler`)
+      - `src/read_utils.rs:187` **PANIC** if file `calendar_dates.txt` can't be opened inside the ZIP archive (`ZipHandler`)
+    - `src/common_format.rs:138` **PANIC** [_calendar_dates.txt or calendar.txt not found_] if both `calendar.txt` and `calendar_dates.txt` are not present
+    - `src/common_format.rs:140` **INFO** [_Skipping calendar_dates.txt_] if `calendar_dates.txt` is not present
+    - `src/common_format.rs:143` **INFO** [_Reading calendar_dates.txt_] if `calendar_dates.txt` is present
+    - `src/common_format.rs:147` **PANIC** if a line of `calendar_dates.txt` cannot be deserialized into a `CalendarDate` object
+- `src/gtfs/mod.rs:252` _CALL_ `transit_model::read_utils::read_config`
+  - `src/read_utils.rs:57` **INFO** [_Reading dataset and contributor from <config-path>_]
+  - `src/read_utils.rs:58` **PANIC** if file `config-path` cannot be opened
+  - `src/read_utils.rs:59` **PANIC** if file `config-path` cannot be deserialized properly as a `Config` object
+- `src/gtfs/mod.rs:253` _CALL_ `transit_model::read_utils::set_dataset_validity_period`
+  - This function returns a `Result` but is not supposed to fail (no error path in the workflow of the function)
+- `src/gtfs/mod.rs:255` **PANIC** [_<id> already found_] if at least 2 `contributor` have conflicting identifier
+- `src/gtfs/mod.rs:256` **PANIC** [_<id> already found_] if at least 2 `dataset` have conflicting identifier
+- `src/gtfs/mod.rs:259` _CALL_ `transit_model::gtfs::read::read_agency`
+  - `src/gtfs/read.rs:451` **INFO** [_Reading agency.txt_]
+  - `src/gtfs/read.rs:459` **PANIC** [_<id> already found_] if at least 2 `network` have conflicting identifier
+  - `src/gtfs/read.rs:464` **PANIC** [_<id> already found_] if at least 2 `company` have conflicting identifier
+- `src/gtfs/mod.rs:262` _CALL_ `transit_model::gtfs::read::read_stops`
+  - `src/gtfs/read.rs:550` **INFO** [_Reading stops.txt_]
+  - `src/gtfs/read.rs:553` _CALL_ `transit_model::read_utils::get_file`
+    - `src/read_utils.rs:138` **PANIC** if file `stops.txt` can't be opened in the folder (`PathFileHandler`)
+    - `src/read_utils.rs:187` **PANIC** if file `stops.txt` can't be opened inside the ZIP archive (`ZipHandler`)
+  - `src/gtfs/read.rs:557` **PANIC** if a line of `stops.txt` cannot be deserialized into a `Stop` object
+  - `src/gtfs/read.rs:590` **WARN** if the stop is of type `StopEntrance`
+  - `src/gtfs/read.rs:593` **WARN** if the stop is of type `GenericNode`
+  - `src/gtfs/read.rs:596` **WARN** if the stop is of type `BoardingArea`
+  - `src/gtfs/read.rs:600` **PANIC** [_<id> already found_] if at least 2 `stop_point` have conflicting identifier
+  - `src/gtfs/read.rs:601` **PANIC** [_<id> already found_] if at least 2 `stop_area` have conflicting identifier
+- `src/gtfs/mod.rs:263` _CALL_ `transit_model::gtfs::read::read_transfers`
+  - `src/gtfs/read.rs:613` _CALL_ `transit_model::read_utils::get_file_if_exists`
+    - `src/read_utils.rs:138` **PANIC** if file `transfers.txt` can't be opened in the folder (`PathFileHandler`)
+    - `src/read_utils.rs:187` **PANIC** if file `transfers.txt` can't be opened inside the ZIP archive (`ZipHandler`)
+  - `src/gtfs/read.rs:616` **INFO** [_Skipping transfers.txt_] if `transfers.txt` is not present
+  - `src/gtfs/read.rs:620` **INFO** [_Reading transfers.txt_] if `transfers.txt` is present
+  - `src/gtfs/read.rs:624` **WARN/IGNORE** [_Problem reading transfers.txt: <error>_] if a line of `transfers.txt` cannot be deserialized into a `Transfer` object
+  - `src/gtfs/read.rs:630` **WARN/IGNORE** [_Problem reading transfers.txt: from_stop_id=<id> not found_] if the `from_stop_id` refer to `stop_point` that doesn't exist
+  - `src/gtfs/read.rs:638` **WARN/IGNORE** [_Problem reading transfers.txt: to_stop_id=<id> not found_] if the `to_stop_id` refer to `stop_point` that doesn't exist
+  - `src/gtfs/read.rs:657` **WARN** [_The min_transfer_time between from_stop_id <from_stop_point> and to_stop_id <to_stop_point> is empty_] if the minimum transfer time of the `Transfer` object is empty
+  - `src/gtfs/read.rs:676` **PANIC** [_<id> already found_] if at least 2 `transfer` have conflicting identifier
