@@ -165,9 +165,69 @@ The analysis has been done on commit 143ca3a9cb3587c6c14b41ae10b178da565a0921.
     - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
       - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.service_id> not found_] if a `vehicle_journey` refers to a `calendar` which doesn't exist
 
+# Deserialization
+Some additional rules are processed during the deserialization of objects.
+
+- `Calendar`
+  - `service_id` **PANIC** if value is missing
+  - `monday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
+  - `tuesday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
+  - `wednesday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
+  - `thursday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
+  - `friday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
+  - `saturday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
+  - `sunday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
+  - `start_date` **PANIC** if value in `calendar.txt` is missing or is not in the format 'yyyymmdd'
+  - `end_date` **PANIC** if value in `calendar.txt` is missing or is not in the format 'yyyymmdd'
+- `CalendarDate`
+  - `service_id` **PANIC** if value is missing
+  - `date` **PANIC** if value in `calendar_dates.txt` is missing or is not in the format 'yyyymmdd'
+  - `exception_type` **PANIC** if value in `calendar_dates.txt` is missing or is neither `1` (Add) nor `2` (Remove)
+- `Config` (from the JSON input file to specify `dataset` and `contributor`)
+  - `Contributor`
+    - `id` **PANIC** if value is missing
+    - `name` **PANIC** if value is missing
+  - `ConfigDataSet`
+    - `dataset_id` **PANIC** if value is missing
+- `Stop`
+  - `stop_id` **PANIC** if value in `stops.txt` is missing; all `/` are removed
+  - `stop_name` **PANIC** if value in `stops.txt` is missing
+  - `stop_desc` **PANIC** if value in `stops.txt` is missing
+  - `stop_lat` **PANIC** if value in `stops.txt` is missing or is not a valid floating number
+  - `stop_lon` **PANIC** if value in `stops.txt` is missing or is not a valid floating number
+  - `location_type` if value in `stops.txt` is not one of `0`, `1`, `2`, `3` or `4`, then default is `0`
+  - `parent_station` all `/` are removed
+  - `wheelchair_boarding` if value in `stops.txt` is not one of `0`, `1` or `2`, then default is `0`
+- `Transfer`
+  - `from_stop_id` **PANIC** if value in `transfers.txt` is missing; all `/` are removed
+  - `to_stop_id` **PANIC** if value in `transfers.txt` is missing; all `/` are removed
+  - `transfer_type` if value in `transfers.txt` is not one of `0`, `1`, `2` or `3`, then default is `0`
+  - `min_transfer_time` **PANIC** if value in `transfers.txt` is not an unsigned integer
+- `Shape`
+  - `shape_id` **PANIC** if value in `shapes.txt` is missing; all `/` are removed
+  - `shape_pt_lat` **PANIC** if value in `shapes.txt` is missing or is not a valid floating number
+  - `shape_pt_lon` **PANIC** if value in `shapes.txt` is missing or is not a valid floating number
+  - `shape_pt_sequence` **PANIC** if value in `shapes.txt` is missing or is not a valid unsigned integer
+- `Route`
+  - `route_id` **PANIC** if value in `routes.txt` is missing
+  - `route_short_name` **PANIC** if value in `routes.txt` is missing
+  - `route_long_name` **PANIC** if value in `routes.txt` is missing
+  - `route_type` **PANIC** if value in `routes.txt` is missing
+  - `color` **ERROR** if value in `routes.txt` is not in the format `XXXXXX` (where `X` is an hexadecimal value) [_String is not a valid Hexadecimal value_]; if value in `routes.txt` is not 6 characters long [_String is too long (6 characters expected)_]; if value in `routes.txt` is not 6 characters long [_String is too short (6 characters expected)_]; if error, default to no color (the field is optional)
+  - `text_color` **ERROR** if value in `routes.txt` is not in the format `XXXXXX` (where `X` is an hexadecimal value) [_String is not a valid Hexadecimal value_]; if value in `routes.txt` is not 6 characters long [_String is too long (6 characters expected)_]; if value in `routes.txt` is not 6 characters long [_String is too short (6 characters expected)_]; if error, default to no color (the field is optional)
+  - `sort_order` **PANIC** if value in `routes.txt` is missing or is not a valid unsigned number
+- `Trip`
+  - `route_id` **PANIC** if value in `trips.txt` is missing
+  - `trip_id` **PANIC** if value in `trips.txt` is missing
+  - `direction_id`  if value in `trips.txt` is not one of `0` or `1`, then default is `0`
+  - `shape_id` all `/` are removed
+  - `wheelchair_boarding` if value in `trips.txt` is not one of `0`, `1` or `2`, then default is `0`
+  - `bikes_allowed` if value in `trips.txt` is not one of `0`, `1` or `2`, then default is `0`
+
 # Notes
 - The **INFO** log when a file is read is very inconsistent; here are the different situations:
   - the log is done before checking the file exists
   - the log is done only when the file exists and is already opened
   - the log is done for Reading the file, but only after we test for the presence and we log if it's not present
   - the log is not done at all
+- We do not remove slashes on all the ID when deserializing (not done are `route`)
