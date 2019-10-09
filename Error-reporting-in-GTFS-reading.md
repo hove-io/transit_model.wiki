@@ -223,6 +223,22 @@ Some additional rules are processed during the deserialization of objects.
   - `shape_id` all `/` are removed
   - `wheelchair_boarding` if value in `trips.txt` is not one of `0`, `1` or `2`, then default is `0`
   - `bikes_allowed` if value in `trips.txt` is not one of `0`, `1` or `2`, then default is `0`
+- `StopTime`
+  - `trip_id` **PANIC** if value in `stop_times.txt` is missing
+  - `arrival_time` **PANIC** if value in `stop_times.txt` is not in the format `HH:MM:SS`
+  - `departure_time` **PANIC** if value in `stop_times.txt` is not in the format `HH:MM:SS`
+  - `stop_id` **PANIC** if value in `stop_times.txt` is missing; all `/` are removed
+  - `stop_sequence` **PANIC** if value in `stop_times.txt` is missing or is not a valid unsigned integer
+  - `pickup_type` if value in `stop_times.txt` is not a valid unsigned integer, then default to `0`
+  - `drop_off_type` if value in `stop_times.txt` is not a valid unsigned integer, then default to `0`
+  - `local_zone_id` **PANIC** if value in `stop_times.txt` is not a valid unsigned integer
+  - `timepoint` if value in `stop_times.txt` is not a valid unsigned integer, then default to `true`
+- `Frequency`
+  - `trip_id` **PANIC** if value in `frequencies.txt` is missing
+  - `start_time` **PANIC** if value in `frequencies.txt` is missing or is not in the format `HH:MM:SS`
+  - `end_time` **PANIC** if value in `frequencies.txt` is missing or is not in the format `HH:MM:SS`
+  - `headway_secs` **PANIC** if value in `frequencies.txt` is missing or is not a valid unsigned integer
+  - `exact_times` if value in `frequencies.txt` is not a valid unsigned integer, then default to `0`
 
 # Notes
 - The **INFO** log when a file is read is very inconsistent; here are the different situations:
