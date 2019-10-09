@@ -169,7 +169,7 @@ The analysis has been done on commit 143ca3a9cb3587c6c14b41ae10b178da565a0921.
 Some additional rules are processed during the deserialization of objects.
 
 - `Calendar`
-  - `service_id` **PANIC** if value is missing
+  - `service_id` **PANIC** if value in `calendar.txt` is missing
   - `monday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
   - `tuesday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
   - `wednesday` **PANIC** if value in `calendar.txt` is missing or is not a unsigned integer
@@ -180,15 +180,15 @@ Some additional rules are processed during the deserialization of objects.
   - `start_date` **PANIC** if value in `calendar.txt` is missing or is not in the format 'yyyymmdd'
   - `end_date` **PANIC** if value in `calendar.txt` is missing or is not in the format 'yyyymmdd'
 - `CalendarDate`
-  - `service_id` **PANIC** if value is missing
+  - `service_id` **PANIC** if value in `calendar_dates.txt` is missing
   - `date` **PANIC** if value in `calendar_dates.txt` is missing or is not in the format 'yyyymmdd'
   - `exception_type` **PANIC** if value in `calendar_dates.txt` is missing or is neither `1` (Add) nor `2` (Remove)
 - `Config` (from the JSON input file to specify `dataset` and `contributor`)
   - `Contributor`
-    - `id` **PANIC** if value is missing
-    - `name` **PANIC** if value is missing
+    - `id` **PANIC** if value in configuration JSON file is missing
+    - `name` **PANIC** if value in configuration JSON file is missing
   - `ConfigDataSet`
-    - `dataset_id` **PANIC** if value is missing
+    - `dataset_id` **PANIC** if value in configuration JSON file is missing
 - `Stop`
   - `stop_id` **PANIC** if value in `stops.txt` is missing; all `/` are removed
   - `stop_name` **PANIC** if value in `stops.txt` is missing
