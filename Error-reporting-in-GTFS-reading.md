@@ -6,6 +6,8 @@ The goal of this document is to track all the error reporting when parsing a GTF
   - the error is never caught and the code panic
 - the code panics
 
+The analysis has been done on commit 143ca3a9cb3587c6c14b41ae10b178da565a0921.
+
 # Workflow of function `transit_model::gtfs::read` `src/read.rs:12`
 - `src/gtfs/mod.rs:250` _CALL_ `transit_model::common_format::manage_calendars`
   - `src/common_format.rs:186` _CALL_ `transit_model::read_utils::get_file_if_exists`
@@ -105,11 +107,67 @@ The goal of this document is to track all the error reporting when parsing a GTF
     - `src/gtfs/read.rs:403` **DEBUG** [_for vj '<vehicle_journey_id>', stop time n° <stop_time.stop_sequence> has no arrival defined, we set it to its departure value_] if `stop_time` has a departure time but no arrival time
     - `src/gtfs/read.rs:407` **DEBUG** [_for vj '<vehicle_journey_id>', stop time n° <stop_time.stop_sequence> has no departure defined, we set it to its arrival value_] if `stop_time` has a arrival time but no departure time
     - `src/gtfs/read.rs:413` **IGNORE** if the `stop_time` has no departure and no arrival time
-
+    - `src/gtfs/read.rs:426` **PANIC** [_the first stop time of the vj '<vehicle_journey_id>' has no departure/arrival, the stop_times.txt file is not valid_] if the first `stop_time` of the `vehicle_journey` has a no departure and no arrival time
+    - `src/gtfs/read.rs:436` **PANIC** [_the last stop time of the vj '<vehicle_journey_id>' has no departure/arrival, the stop_times.txt file is not valid_] if the last `stop_time` of the `vehicle_journey` has a no departure and no arrival time
+  - `src/gtfs/read.rs:335` **PANIC** [_Problem reading stop_times.txt: stop_id=<stop_time.stop_id> not found_] if the  `stop_time` refers to a `stop_point` which doesn't exist
 - `src/gtfs/mod.rs:273` _CALL_ `transit_model::gtfs::read::manage_frequencies`
+  - `src/gtfs/read.rs:937` _CALL_ `transit_model::read_utils::get_file_if_exists`
+    - `src/read_utils.rs:138` **PANIC** if file `frequencies.txt` can't be opened in the folder (`PathFileHandler`)
+    - `src/read_utils.rs:187` **PANIC** if file `frequencies.txt` can't be opened inside the ZIP archive (`ZipHandler`)
+  - `src/gtfs/read.rs:938` **INFO** [_Reading frequencies.txt_]
+  - `src/gtfs/read.rs:941` **INFO** [_Skipping frequencies.txt_] if the file doesn't exist
+  - `src/gtfs/read.rs:946` **PANIC** if a line of `frequencies.txt` cannot be deserialized into a `Frequency` object
+  - `src/gtfs/read.rs:954` **WARN/IGNORE** [_frequency for trip <frequency.trip_id> has same start and end time_] if the `frequency` start time and end time are the same
+  - `src/gtfs/read.rs:964` **WARN/IGNORE** [_frequency mapped to an unexisting trip <frequency.trip_id>_] if the `frequency` refers to a `vehicle_journey` which doesn't exist
+  - `src/gtfs/read.rs:975` **WARN/IGNORE** [_frequency mapped to trip <frequency.trip_id> with no stop_times_] if the `vehicle_journey` relative to the `frequency` doesn't have any `stop_time`
+  - `src/gtfs/read.rs:996` **PANIC** if the `vehicle_journey` relative to the `frequency` refers to a `calendar` which doesn't exist
+  - `src/gtfs/read.rs:1051` **PANIC** [_<id> already found_] if at least 2 `vehicle_journey` have conflicting identifier (after `frequency` have been exploded into `stop_time`)
+- `src/gtfs/mod.rs:275` _CALL_ `transit_model::model::Collections::sanitize`
+  - `src/model.rs:353` **PANIC** [_<id> already found_] if at least 2 `dataset` have conflicting identifier
+  - `src/model.rs:391` **PANIC** [_<id> already found_] if at least 2 `line` have conflicting identifier
+  - `src/model.rs:393` **PANIC** [_<id> already found_] if at least 2 `stop_point` have conflicting identifier
+  - `src/model.rs:405` **PANIC** [_<id> already found_] if at least 2 `stop_area` have conflicting identifier
+  - `src/model.rs:407` **PANIC** [_<id> already found_] if at least 2 `route` have conflicting identifier
+  - `src/model.rs:410` **PANIC** [_<id> already found_] if at least 2 `vehicle_journey` have conflicting identifier
+- `src/gtfs/mod.rs:282` _CALL_ `transit_model::model::Model::new`
+  - `src/model.rs:551` **PANIC** [_Invalid id: transfer.from_stop_id=<transfer.from_stop_id>_] if a `transfer` refers to an existing `stop_point`
+  - `src/model.rs:551` **PANIC** [_Invalid id: transfer.to_stop_id=<transfer.to_stop_id>_] if a `transfer` refers to an existing `stop_point`
+  - `src/model.rs:566` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.route_id> not found_] if a `vehicle_journey` refers to a `route` which doesn't exist
+  - `src/model.rs:568` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.physical_mode_id> not found_] if a `vehicle_journey` refers to a `physical_mode` which doesn't exist
+  - `src/model.rs:573` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.dataset_id> not found_] if a `vehicle_journey` refers to a `dataset` which doesn't exist
+  - `src/model.rs:608` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<line.network_id> not found_] if a `line` refers to a `network` which doesn't exist
+
+  - `src/model.rs:609` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<line.commercial_mode_id> not found_] if a `line` refers to a `commercial_mode` which doesn't exist
+  - `src/model.rs:614` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<route.line_id> not found_] if a `route` refers to a `line` which doesn't exist
+  - `src/model.rs:615` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<stop_point.stop_area_id> not found_] if a `stop_point` refers to a `stop_area` which doesn't exist
+  - `src/model.rs:620` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<dataset.contributor_id> not found_] if a `dataset` refers to a `contributor` which doesn't exist
+  - `src/model.rs:625` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.company_id> not found_] if a `vehicle_journey` refers to a `company` which doesn't exist
+
+  - `src/model.rs:630` _CALL_ `transit_model_relation::relations::OneToMany::new`
+    - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
+      - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.service_id> not found_] if a `vehicle_journey` refers to a `calendar` which doesn't exist
 
 # Notes
 - The **INFO** log when a file is read is very inconsistent; here are the different situations:
   - the log is done before checking the file exists
   - the log is done only when the file exists and is already opened
+  - the log is done for Reading the file, but only after we test for the presence and we log if it's not present
   - the log is not done at all
