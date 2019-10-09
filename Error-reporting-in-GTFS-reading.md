@@ -144,7 +144,6 @@ The analysis has been done on commit 143ca3a9cb3587c6c14b41ae10b178da565a0921.
   - `src/model.rs:608` _CALL_ `transit_model_relation::relations::OneToMany::new`
     - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
       - `relations/src/relations.rs:219` **PANIC** [_id=<line.network_id> not found_] if a `line` refers to a `network` which doesn't exist
-
   - `src/model.rs:609` _CALL_ `transit_model_relation::relations::OneToMany::new`
     - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
       - `relations/src/relations.rs:219` **PANIC** [_id=<line.commercial_mode_id> not found_] if a `line` refers to a `commercial_mode` which doesn't exist
