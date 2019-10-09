@@ -160,7 +160,6 @@ The analysis has been done on commit 143ca3a9cb3587c6c14b41ae10b178da565a0921.
   - `src/model.rs:625` _CALL_ `transit_model_relation::relations::OneToMany::new`
     - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
       - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.company_id> not found_] if a `vehicle_journey` refers to a `company` which doesn't exist
-
   - `src/model.rs:630` _CALL_ `transit_model_relation::relations::OneToMany::new`
     - `relations/src/relations.rs:240` _CALL_ `transit_model_relation::relations::OneToMany::new_impl`
       - `relations/src/relations.rs:219` **PANIC** [_id=<vehicle_journey.service_id> not found_] if a `vehicle_journey` refers to a `calendar` which doesn't exist
