@@ -63,8 +63,8 @@ The analysis has been done on commit 143ca3a9cb3587c6c14b41ae10b178da565a0921.
   - `src/gtfs/read.rs:248` _CALL_ `transit_model::read_utils::get_file_if_exists`
     - `src/read_utils.rs:138` **PANIC** if file `shapes.txt` can't be opened in the folder (`PathFileHandler`)
     - `src/read_utils.rs:187` **PANIC** if file `shapes.txt` can't be opened inside the ZIP archive (`ZipHandler`)
-  - `src/gtfs/read.rs:251` **INFO** [_Skipping shapes.txt_] if `transfers.txt` is not present
-  - `src/gtfs/read.rs:255` **INFO** [_Reading shapes.txt_] if `transfers.txt` is present
+  - `src/gtfs/read.rs:251` **INFO** [_Skipping shapes.txt_] if `shapes.txt` is not present
+  - `src/gtfs/read.rs:255` **INFO** [_Reading shapes.txt_] if `shapes.txt` is present
   - `src/gtfs/read.rs:259` **WARN/IGNORE** if a line of `shapes.txt` cannot be deserialized into a `Shape` object
   - `src/gtfs/read.rs:271` **PANIC** [_<id> already found_] if at least 2 `geometry` have conflicting identifier
 - `src/gtfs/mod.rs:269` _CALL_ `transit_model::gtfs::read::read_routes`
